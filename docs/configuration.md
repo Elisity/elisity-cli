@@ -277,7 +277,9 @@ Commands in the API groups (`ad`, `connectors`, `devices`, `flows`, `insights`,
 `policy`, `system`, `topology`) also accept `-f` and `-q` after the command
 name, although `--help` does not list them. `reporting`, `glossary`, `auth` and
 `config` commands do not, and `--version`, `--debug` and `-p` only work before
-the group:
+the group. Commands whose response is a file (their `--help` lists `--output`)
+take no `-f` or `-q` in either position: after the command name they exit 2, and
+before the group they are ignored and the file is written as the server sent it:
 
 ```bash
 # Also correct -- topology commands accept -f/-q after the command name
@@ -285,6 +287,12 @@ elisity topology get-all-sites-v2 -f table
 
 # WRONG -- reporting commands do not; this exits 2 with "No such option"
 elisity reporting get-site-kpis -f table
+
+# WRONG -- file downloads take no -f; this exits 2 with "No such option"
+elisity policy download-template -f json
+
+# Correct -- name the file instead
+elisity policy download-template --output labels-template.xlsx
 ```
 
 ---

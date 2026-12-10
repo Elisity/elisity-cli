@@ -6,7 +6,7 @@ say in the UI, the official context, and the CLI commands that implement the
 concept.
 
 The entries here follow the glossary data that ships with the CLI and reflect
-the 525-command CLI surface. Synonyms are derived from the Elisity product
+the 583-command CLI surface. Synonyms are derived from the Elisity product
 glossary — if a term you expect is missing, run
 `elisity glossary list` to see the full set.
 
@@ -132,8 +132,8 @@ elisity policy get-policies-for-security-profile <SECURITY_PROFILE_ID>
 **CLI recipes:**
 
 ```bash
-# Get the full policy matrix as JSON
-elisity policy get-matrix
+# The policy matrix of one policy set as JSON (find the ID with elisity policy get-all-as-nd-json)
+elisity policy get-matrix-with-search-post <POLICY_SET_ID> --body '{}'
 
 # The policies of one policy set (a page; the policies are in `content`)
 elisity policy search-policies-for-policy-set <POLICY_SET_ID> --body '{"size":250}'
@@ -277,8 +277,8 @@ elisity topology get-virtual-edge-by-id <VIRTUAL_EDGE_ID>
 # Count Virtual Edges at the latest snapshot
 elisity reporting get-virtual-edges-count
 
-# Export every Virtual Edge to JSON
-elisity topology export-virtual-edges
+# Export every Virtual Edge to an XLSX file (the request body is required)
+elisity topology export-virtual-edges --body '{}' --output virtual-edges.xlsx
 ```
 
 ### Virtual Edge Node (VEN)
@@ -300,8 +300,8 @@ elisity topology get-single-ven <VEN_ID>
 # VEN counts by model
 elisity reporting get-virtual-edge-nodes-count
 
-# Export every VEN
-elisity topology export-virtual-edge-nodes
+# Export every VEN to an XLSX file (the request body is required)
+elisity topology export-virtual-edge-nodes --body '{}' --output virtual-edge-nodes.xlsx
 
 # Test a VEN's stored credentials against its vendor (an online Virtual Edge
 # runs the check; nothing is saved). check-candidate-credentials tests one
@@ -347,8 +347,8 @@ elisity topology get-all-distribution-zones
 # Get a single DZ
 elisity topology get-distribution-zone <DZ_ID>
 
-# Export every DZ
-elisity topology export-distribution-zones
+# Export every DZ to an XLSX file (the request body is required)
+elisity topology export-distribution-zones --body '{}' --output distribution-zones.xlsx
 
 # Online devices grouped by DZ
 elisity policy get-online-devices-for-distribution-zones
@@ -598,11 +598,13 @@ and as a JSON evidence package. The CLI groups these commands under `system`.
 # List snapshots
 elisity system search-snapshots
 
-# Download a snapshot as PDF (renamed from retrieve-snapshot-image in CCC 26.9)
-elisity system retrieve-snapshot-pdf <SNAPSHOT_ID>
+# Download a snapshot as PDF (renamed from retrieve-snapshot-image in CCC 26.9).
+# The bytes are written as served: name a file, or redirect stdout.
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> --output report.pdf
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> > report.pdf
 
 # Get a snapshot as Markdown (CCC 26.9+)
-elisity system retrieve-snapshot-markdown <SNAPSHOT_ID>
+elisity system retrieve-snapshot-markdown <SNAPSHOT_ID> --output report.md
 
 # Get a snapshot's JSON evidence package (CCC 26.9+)
 elisity system retrieve-snapshot-evidence <SNAPSHOT_ID>

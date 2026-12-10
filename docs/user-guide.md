@@ -1279,7 +1279,7 @@ specific codes are:
 |---|---|
 | `0` | Success. Response (possibly empty) printed to stdout. |
 | `1` | Runtime error — non-2xx HTTP status from CCC, configuration error (missing base URL or credentials, profile not found), network error after retries, invalid JSON in `--body`, JMESPath error, or a destructive command run without `--confirm`. The message goes to stderr. |
-| `2` | Usage error — unknown command or option, missing required argument or option. Nothing is sent to CCC. |
+| `2` | Usage error — unknown command or option, missing required argument or option. Nothing is sent to CCC, with one exception: `-q` on a command whose response is CSV exits 2 after CCC has answered, because only the response says it is CSV. |
 
 Every runtime failure exits `1`, so when a script needs to tell them apart, read
 stderr: HTTP errors look like `Error: 409 Client Error: Conflict for url: ...`. A
@@ -1673,15 +1673,20 @@ body. Empty bodies return `400 Bad Request` — the bodies have required fields 
 supply.
 
 ```bash
-# Dashboard summary — querytype is required
+# Dashboard summary: querytype (device or policygroup) is required, and so is
+# at least one of source, destination or filter
 elisity flows get-dash-board-summary-data --body '{
-  "querytype": "summary",
-  "interval": {"from": "now-1h", "to": "now"}
+  "querytype": "device",
+  "interval": "1d",
+  "filter": {"deny": false}
 }'
 
-# Traffic summary — interval is the main filter
+# Traffic summary as a policy-group matrix: withpolicyaction alone. Set
+# withl4ports and withpolicystatus too for the port and service breakdown;
+# any other mix returns 400.
 elisity flows get-raw-traffic-summary --body '{
-  "interval": {"from": "now-15m", "to": "now"}
+  "interval": "1d",
+  "withpolicyaction": true
 }'
 
 # Per-policy-group breakdown (--format-param and --size are both required)
@@ -1689,32 +1694,40 @@ elisity flows get-raw-traffic-summary --body '{
 # `-f/--format` is the CLI's own output selector. The request still sends
 # `format=`. Same for `--query-param` on `search-noise-definitions`.
 elisity flows get-pg-data --format-param json --size 100 --body '{
-  "interval": {"from": "now-1h", "to": "now"}
+  "interval": "1h",
+  "filter": {"deny": false}
 }'
 
-# Export flows to CSV (note: --offset is also required)
-elisity flows flows-export --offset 0 --size 100 --body '{
-  "interval": {"from": "now-15m", "to": "now"},
-  "sortfield": "timestamp",
+# Export flows to CSV (--offset and --size are required). Without
+# --format-param csv the command asks for sankey nodes and links instead.
+elisity flows flows-export --format-param csv --offset 0 --size 100 --body '{
+  "interval": "1h",
+  "sortfield": "totalbytes",
   "sortdesc": true
-}'
+}' > flows.csv
 
-# Unique values for a single column (GET; --parameter is required)
-elisity flows get-unique-values --parameter source.ip
+# Unique values of one column (GET; --parameter is servicenames, ports,
+# sitelabels or devicecategory)
+elisity flows get-unique-values --parameter ports
 ```
 
-**Body fields most commands accept** (not all are required, but all are honoured
-if supplied):
+`interval` picks a calendar window, not a span back from now: `"1h"` is the
+current UTC hour, `"1d"` the current UTC day, `"7d"` the current week from Monday
+00:00 UTC and `"28d"` the current calendar month. `range.from` moves the window to
+the hour, day, week or month that holds it.
+
+**Body fields of the flow-search commands** (each command takes a subset):
 
 | Field | Purpose | Example |
 |---|---|---|
-| `interval` | Time range — most endpoints require this | `{"from": "now-1h", "to": "now"}` |
-| `querytype` | Required for `get-dash-board-summary-data` | `"summary"` |
-| `source` / `destination` | Filter by source or destination criteria | `{"ip": "10.0.0.1"}` |
-| `filter` | Server-side filter expression | `{"action": "ALLOW"}` |
-| `range` | Pagination range | `{"from": 0, "to": 100}` |
-| `size` / `offset` | Page size / offset on `flows-export` | `100` / `0` |
-| `sortfield` / `sortdesc` | Sort by column, descending boolean | `"timestamp"` / `true` |
+| `interval` | Time window, one of `1h`, `1d`, `7d`, `28d`; most endpoints require it | `"1d"` |
+| `range` | UTC start and end, minute precision. `from` picks the window; with `"1h"`, `to` extends it to whole hours, 48 at most | `{"from": "2026-12-09T00:00Z", "to": "2026-12-09T06:00Z"}` |
+| `querytype` | Required for `get-dash-board-summary-data`: `device` or `policygroup` | `"device"` |
+| `source` / `destination` | A list of criteria: `category` (`address`, `hostname`, `policygroup`, `policyset`, ...), `data`, `operator` (`eq` or `ne`) | `[{"category": "address", "data": ["10.0.0.1"], "operator": "eq"}]` |
+| `filter` | `deny`, `ports`, `protocol`, `service`, `policystatus`. The server ignores keys it doesn't know | `{"ports": [443]}` |
+| `withpolicyaction` / `withl4ports` / `withpolicystatus` | Select the `get-raw-traffic-summary` view: the first alone, or all three | `true` |
+| `size` / `offset` | Page size and offset. On `flows-export` the `--size` / `--offset` flags overwrite them | `100` / `0` |
+| `sortfield` / `sortdesc` | Sort column from a fixed list (`totalbytes`, `srcipaddr`, `dstipaddr`, `port`, ...), descending | `"totalbytes"` / `true` |
 
 If you get a 400 back, read the text after `— server message:` in the error; the
 validation message usually names the missing required field.
@@ -1811,6 +1824,23 @@ elisity -f csv topology get-all-sites
 ```text
 id,label,numericId
 11111111-1111-4111-8111-111111111111,Default,1
+```
+
+### Files: PDF, Excel, zip and other binary responses
+
+Commands whose response is a file (snapshot PDF and Markdown, the `.xlsx` exports, label
+and connector templates, AD agent log bundles) have an `--output FILE` (`-o`) option and
+write the bytes exactly as the server sent them. Without `--output` they write to stdout,
+so a redirect works too. `-f` and `-q` do not apply to them. On a terminal without
+`--output` the command exits 2 without making the request, so a PDF never lands on your
+screen. `--output` does not overwrite an existing file: the command exits 2 without making
+the request. Add `--force` to replace it.
+
+```bash
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> --output report.pdf
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> --output report.pdf --force
+elisity topology export-site-labels \
+  --body '{"fileName": "sites.xlsx", "columns": ["label", "description", "tags"]}' > sites.xlsx
 ```
 
 ### Pick a default per profile

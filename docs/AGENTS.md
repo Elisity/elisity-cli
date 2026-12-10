@@ -51,7 +51,7 @@ or read [glossary.md](glossary.md).
 | "show me policy group X" | Policy Group | `elisity policy get-policy-group-by-id <PG_ID>` |
 | "what devices are in PG X" | Policy Group | `elisity policy get-policy-group-devices <PG_ID>` |
 | "list ACLs" / "list firewall rules" | Security Profile | `elisity policy get-all-security-profiles-as-nd-json` |
-| "show the policy matrix" | Policy Matrix | `elisity policy get-matrix` |
+| "show the policy matrix" | Policy Matrix | `elisity policy get-matrix-with-search-post <POLICY_SET_ID> --body '{}'` (first page only: up to 50 policy groups per side and the cells between them. When `srcPolicyGroups.totalPages` or `dstPolicyGroups.totalPages` is above 1, fetch every source and destination page pair with `{"srcPageable":{"page":N,"size":50},"dstPageable":{"page":M,"size":50}}` before calling the matrix complete) |
 | "Zero Trust score" / "posture score" / "compliance score" | Policy Enforcement Score | `elisity reporting get-aggregate-enforcement-score` |
 | "Zero Trust score for site X" | Policy Enforcement Score | `elisity reporting get-site-kpis --site <SITE>` (CCC 26.7 removed the per-policy-set score) |
 | "per-PG Zero Trust breakdown" | Policy Enforcement Score | `elisity reporting get-zero-trust-metrics` |
@@ -156,7 +156,7 @@ When a human asks for something using a phrase you don't immediately recognise:
    Do not act on a guess for non-trivial operations.
 
 4. **Never paraphrase a UI feature into a plausible-but-fake CLI command.**
-   The CLI has 525 commands; if a verb you imagine isn't in `--help`, it
+   The CLI has 583 commands; if a verb you imagine isn't in `--help`, it
    doesn't exist. The honesty rule is non-negotiable — fabricated commands
    waste human review cycles and damage trust.
 
@@ -263,11 +263,12 @@ no HTTP call. Do not work around this; it is intentional friction.
 The classification is made from the API path, not the HTTP verb and not the
 command name:
 
-- **every** `DELETE` — 40 commands, all gated;
+- **every** `DELETE` — 42 commands, all gated;
 - **plus** any verb whose path names a destructive action — a `delete`,
   `force-delete`, `force`, `purge`, `decommission`, `reset-to-default` or
-  `recreate` segment, among others. That is 6 more commands: one PUT
-  (`topology decommission-virtual-edge-node`) and the Insights reset/recreate
+  `recreate` segment, among others. That is 7 more commands: two PUTs
+  (`topology decommission-virtual-edge-node` and, since CCC 26.11,
+  `decommission-virtual-edge-node-v2`) and the Insights reset/recreate
   commands, whose `--help` describes each as "Delete and Create all …
   suggestions".
 - Two commands whose paths name no action but which reset or delete state:
@@ -275,7 +276,7 @@ command name:
   the "enable all groups by default" setting, and `ad update-entra-instance`
   (CCC 26.10), because a new `tenantId` on an instance deletes its data.
 
-That makes 48 destructive commands, and every one of them requires `--confirm`.
+That makes 51 destructive commands, and every one of them requires `--confirm`.
 
 **Do not read `--confirm` as the whole safety story.** State-changing is
 broader than destructive: `create-*`, `update-*`, `change-active-ve`,
@@ -287,7 +288,8 @@ to run them unattended — the human-approval rule below is what governs those.
 ### Global flags go BEFORE the group
 
 `-f`, `-q`, `--debug`, and `-p` are options on the root `elisity` command.
-Placed *before* the group name, they work with every command:
+Placed *before* the group name, they work with every command (`-f` and `-q` do
+nothing for a file download, see below):
 
 ```bash
 elisity -f table topology get-all-sites
@@ -312,6 +314,23 @@ elisity topology -f table get-all-sites
 ```
 
 Putting them before the group always works, so make that your default.
+
+Commands whose response is a file (snapshot PDF and Markdown, `.xlsx` exports and
+templates, zip bundles; their `--help` lists `--output`) take no `-f` or `-q`.
+After the command name these exit 2 with "No such option". Before the group they
+are accepted and ignored: `elisity -f csv devices export-devices` still writes
+XLSX. Name the file with `--output FILE` (add `--force` to replace an existing
+one) or redirect stdout:
+
+```bash
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> --output report.pdf
+elisity policy download-template > labels-template.xlsx
+```
+
+A CSV export (`flows flows-export --format-param csv`, `flows traffic-record-export`,
+the `export-*` commands whose help says CSV) prints the CSV exactly as CCC sends it.
+`-f` doesn't change it, and `-q` exits 2 after CCC has answered, so the request did run.
+Redirect stdout to save it.
 
 ### `label` vs `name` on sites
 
