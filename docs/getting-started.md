@@ -1,6 +1,6 @@
 # Getting Started with the Elisity CCC CLI
 
-The Elisity CCC CLI is a command-line interface to the Elisity Cloud Control Center API. It provides 525 commands across 12 command groups covering topology, policy, devices, connectors, AD/Entra integration, traffic flows, insights, reporting, and system operations. This release matches CCC 26.10.
+The Elisity CCC CLI is a command-line interface to the Elisity Cloud Control Center API. It provides 583 commands across 12 command groups covering topology, policy, devices, connectors, AD/Entra integration, traffic flows, insights, reporting, and system operations. This release matches CCC 26.11.
 
 This guide walks you through installation, configuration, authentication, and your first commands.
 
@@ -366,14 +366,14 @@ The CLI is organized into 12 command groups:
 
 | Group | Description | Commands |
 |-------|-------------|----------|
-| `policy` | Policy sets, policies, policy groups, security profiles, labels, access policy (LPA) | 177 |
-| `topology` | Sites, distribution zones, VE groups, VEs, VENs, flow exporters | 116 |
-| `devices` | Device identity, enrichment, CRUD, bulk operations, cloud workloads (AWS, Azure) | 73 |
-| `ad` | Active Directory and Entra ID integration | 39 |
-| `connectors` | Connector management and configuration, Tanium sensor mappings | 35 |
+| `policy` | Policy sets, policies, policy groups, security profiles, labels, access policy (LPA) | 173 |
+| `topology` | Sites, distribution zones, VE groups, VEs, VENs, flow exporters | 133 |
+| `devices` | Device identity, enrichment, CRUD, bulk operations, cloud workloads (AWS, Azure) | 101 |
+| `ad` | Active Directory and Entra ID integration | 52 |
+| `connectors` | Connector management and configuration, Tanium sensor mappings | 37 |
 | `insights` | Policy suggestions, dynamic/network group recommendations | 31 |
-| `system` | Report snapshots and snapshot schedules | 12 |
-| `flows` | Traffic flow search, device state, noise definitions | 15 |
+| `system` | Report snapshots and snapshot schedules | 13 |
+| `flows` | Traffic flow search, device state, noise definitions | 16 |
 | `reporting` | CCC reporting (GraphQL) API — Zero Trust scores, site KPIs, threat vectors | 17 |
 | `config` | CLI profile and configuration management | 4 |
 | `auth` | Authentication test, token, whoami | 3 |

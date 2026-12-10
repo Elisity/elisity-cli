@@ -6,6 +6,185 @@ the commands for CCC 26.9, and a CLI fix for it would ship as `26.9.1`. Read the
 the release you upgrade to before you upgrade. A renamed or removed command, or a changed
 flag, breaks the scripts that call it.
 
+## 26.11.0 (CCC 26.11)
+
+The commands for CCC 26.11.
+
+### Workload and AD agent commands call the new CCC API
+
+CCC 26.11 adds a v1 workload API and a v2 AD agent API, and deprecates the paths these
+commands called before. The command names stay and now call the new API, with the same
+arguments. Each command on a deprecated path is still there with `-legacy` added to its
+name, until CCC removes the path: `devices get-workload-details-legacy <id>` calls what
+`devices get-workload-details <id>` called in 26.10.
+
+- **`devices`** — `bulk-update-workloads`, `create-workload`, `discover-ec2workloads`,
+  `generate-external-id`, `generate-trust-policy`, `get-auth-methods`,
+  `get-permissions-policy`, `get-specification`, `get-workload-aggregate`,
+  `get-workload-count`, `get-workload-details`, `get-workloads-view`,
+  `list-available-regions`, `list-available-regions-existing`,
+  `list-azure-regions-existing`, `list-azure-regions-pre-creation`,
+  `list-azure-required-permissions`, `list-azure-resource-groups-existing`,
+  `list-azure-resource-groups-pre-creation`, `list-azure-subscriptions-existing`,
+  `list-azure-subscriptions-pre-creation`, `preview-azure-scope-existing`,
+  `preview-azure-scope-pre-creation`, `sync-connector`, `sync-endpoint`,
+  `update-workload`, `update-workload-interface`
+- **`ad`** — `get-distribution-zone-assignments`, `restart`, `resync`,
+  `set-distribution-zones`
+
+### Removed commands (breaking)
+
+A script that calls one of these commands fails with `No such command`.
+
+- **`policy`** — CCC 26.11 removes policy views: `create-policy-view`, `read-policy-view`,
+  `update-policy-view`, `delete-policy-view`, `get-all-policy-views-as-nd-json`,
+  `get-all-policies-for-policy-view-as-nd-json`, `get-matrix` and
+  `get-matrix-with-search`. The policy matrix of a policy set is
+  `policy get-matrix-with-search-post <policySetId> --body '{}'`, and
+  `policy get-policies-for-policy-set <policySetId>` lists its policies.
+
+### `flows flows-export` needs `--size` (breaking)
+
+`flows flows-export` now requires `--size`; before, it sent 20 when you left it out.
+
+### Changed command options
+
+- `flows flows-export`, `flows get-distribution-zone-sankey`, `flows get-raw-traffic-summary`
+  — new `--format-param`, sent as `format`, with CCC's default (`sankey`, `sankey`, `raw`);
+  `flows flows-export` also takes `raw` and `csv`; without `--format-param csv` it returns
+  sankey nodes and links, not CSV.
+- `connectors get-custom-connector-devices` — new optional `--orphanedOnly`
+- `devices get-configurations` — new optional `--windowKind`
+- `policy list` — new optional `--includeCounts`
+- `topology get-dashboard-count`, `topology get-site-count-v2` — new optional `--siteTags`
+- `topology get-details` — new optional `--expand`
+- `topology get-virtual-edge-node-firewall-rules` — `--policyGroup` is now optional
+- `topology search-virtual-edge-nodes` — new optional `--contextVeId` and `--expand`
+
+### Changed request bodies
+
+These commands take a different request body. Their flags are unchanged — the body is passed as JSON via `--body` / `--body-file` — but the JSON you send must match the new schema.
+
+- **`devices`** — `bulk-create-devices`, `bulk-update-devices`, `create-configuration`, `create-device`, `devices-aggregate`, `update-configuration`, `update-device`
+- **`flows`** — `get-dash-board-summary-data`, `get-pg-data`, `get-traffic-record`, `traffic-record-export`
+- **`policy`** — `create-policy`, `create-policy-post`, `create-security-profile`, `create-security-profiles`, `get-matrix-with-search-post`, `overwrite-policy`
+- **`system`** — `create-snapshot-schedule`
+- **`topology`** — `create-ven`, `export-virtual-edge-nodes`, `get-dashboard-metrics`, `update-ven`
+
+Other commands changed only in what they return; how you call them is unchanged.
+
+### Added commands
+
+New commands, grouped by CLI group. The `-legacy` commands are listed
+[above](#workload-and-ad-agent-commands-call-the-new-ccc-api).
+
+#### `ad`
+
+- `get-ad-agent-config` — Get config for specific AD Agent
+- `get-agent` — Get the AD Agent
+- `get-agent-deletion-context` — Get AD Agent deletion context
+- `get-agent-service-credentials-status` — Get the state of the AD Agent service account
+- `get-agents` — Get AD Agents
+- `save-ad-agent-config` — Save new config for specific AD Agent
+- `save-syslog-connector` — Save the syslog connector (destination and forwarding agent)
+- `unregister-agent` — Unregister the AD Agent
+- `update-agent-service-credentials` — Save the AD Agent service account (`username`, `password`)
+
+#### `connectors`
+
+- `get-custom-connector-match-coverage` — How well a custom connector's inventory fits its Match Order
+- `get-custom-connector-versions` — List the inventory's version history
+
+#### `devices`
+
+- `attribute-values` — Get distinct values for a device attribute
+
+#### `flows`
+
+- `get-traffic-summary-assets` — Get the assets of one traffic summary row side
+
+#### `policy`
+
+- `evaluate-policy-group-for-stored-device` — Find the Policy Group a stored device would be classified to after an attribute change
+- `get-policy-group-of-stored-device` — Find the Policy Group a stored device is assigned to (no evaluation)
+- `get-suggestion-match-criteria` — Get the Match Criteria of a Policy Group Template without stale conditions
+- `reject-policy-group-insight` — Reject the pending Policy Group Insight
+
+#### `system`
+
+- `list-snapshot-sources` — List report sources
+
+#### `topology`
+
+The VEN commands of the v2 API, next to the v1 ones:
+
+- `bulk-assign-virtual-edge-node-credential-v2` — Assign a global credential to several VENs
+- `bulk-change-virtual-edge-node-group-v2` — Move several VENs to another VE group
+- `bulk-recommission-virtual-edge-nodes-v2` — Recommission several VENs
+- `change-virtual-edge-node-active-ve-v2` — Change the active Virtual Edge of a VEN
+- `change-virtual-edge-node-group-v2` — Move a VEN to another VE group
+- `decommission-virtual-edge-node-v2` — Decommission a VEN (needs `--confirm`)
+- `delete-virtual-edge-node-v2` — Delete a VEN (needs `--confirm`)
+- `exclude-virtual-edge-node-visibility-node-v2` — Exclude a discovered Visibility Node
+- `force-delete-virtual-edge-node-v2` — Force delete a VEN whose decommission cannot complete (needs `--confirm`)
+- `get-virtual-edge-node-firewall-rules-v2` — Get the firewall rules of a Palo Alto VEN
+- `get-virtual-edge-node-ports-configuration-v2` — Get one port mechanism of a VEN
+- `get-virtual-edge-node-ports-configurations-v2` — Get both port mechanisms of a VEN
+- `get-virtual-edge-node-topology-v2` — Get the topology a VEN published
+- `recommission-virtual-edge-node-v2` — Recommission a VEN
+- `rediscover-virtual-edge-node-topology-v2` — Rediscover the VENs adjacent to a VEN
+- `reinitialize-virtual-edge-node-v2` — Reinitialize a VEN
+- `update-virtual-edge-node-ports-configuration-v2` — Update one port mechanism of a VEN
+
+### Fixed: file downloads are written byte-for-byte
+
+`system retrieve-snapshot-pdf` exited 0 but wrote a JSON object `{"raw": "%PDF-1.6..."}`
+in which every non-ASCII byte was lost, so the PDF could not be opened. Every command whose
+response is a file now writes the bytes exactly as the server sent them, to `--output FILE`
+(`-o`, `-o -` for stdout) or to stdout when stdout is redirected. Without `--output`, on a
+terminal, it exits 2 before calling the API. If FILE already exists, it also exits 2 before
+calling the API and leaves the file untouched; `--force` overwrites it. These commands no
+longer accept a per-command `-f`/`-q`, which they ignored: `devices export-devices --format csv` now fails instead of
+writing XLSX (the export's own flag is `--format-param`). A 202 or 204 answer, such as
+`ad get-pull-status` while the log bundle is still pending, exits 1 and writes nothing.
+Commands that return JSON or plain text are unchanged; the snapshot Markdown and the CSV or
+XLSX device exports count as files.
+
+```bash
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> --output report.pdf
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> --output report.pdf --force  # replace it
+elisity system retrieve-snapshot-pdf <SNAPSHOT_ID> > report.pdf
+```
+
+The 15 commands: `system retrieve-snapshot-pdf`, `system retrieve-snapshot-markdown`,
+`policy download-template`, `policy get-image`, `connectors download-import-template`,
+`connectors download-export-file`, `connectors export-devices`, `ad get-pull-status`,
+`ad export-groups`, `devices export-devices`, `devices export-devices-from-view`,
+`topology export-site-labels`, `topology export-distribution-zones`,
+`topology export-virtual-edges` and `topology export-virtual-edge-nodes`.
+
+### Fixed: CSV exports print CSV
+
+`flows flows-export --format-param csv`, `flows traffic-record-export` and the other
+commands whose response is CSV printed it as one JSON string, with every row break escaped
+and the quote of a quoted first or last field missing. They now print the CSV exactly as
+the server sent it. `-f` doesn't change it and `-q` exits 2.
+
+```bash
+elisity flows flows-export --format-param csv --offset 0 --size 100 \
+  --body '{"interval": "1h"}' > flows.csv
+```
+
+### Fixed: flow-search examples in the user guide
+
+The examples under "Flow search" in `docs/user-guide.md` failed on a 26.11 tenant.
+`interval` is a string (`1h`, `1d`, `7d` or `28d`), not a `from`/`to` object;
+`querytype` is `device` or `policygroup`; the dashboard summary also needs a `source`,
+`destination` or `filter`; the traffic summary needs `withpolicyaction`; `timestamp` is
+not a sort field; `get-pg-data` with no `filter` gets a 500; and `get-unique-values
+--parameter` takes `servicenames`, `ports`, `sitelabels` or `devicecategory`. The field
+table now gives the shapes the API accepts.
+
 ## 26.10.0 (CCC 26.10)
 
 The commands for CCC 26.10.
@@ -345,7 +524,7 @@ These commands changed shape — a renamed command or a changed flag can break a
 **`policy`**
 
 - `elisity policy get-all-matching-criteria` — new optional `--targetType` (string)
-- `elisity policy get-matrix` — path moved from `/api/policy/v1/policy-views/{id}/matrix` to `/api/policy/v1/policy-views/{id}/matrix-legacy`
+- `policy get-matrix` (removed in 26.11) — path moved from `/api/policy/v1/policy-views/{id}/matrix` to `/api/policy/v1/policy-views/{id}/matrix-legacy`
 - `elisity policy get-policy-groups-by-ids` — new required `--filters` (object)
 - `elisity policy get-policy-groups-json` — new optional `--targetType` (string)
 - `elisity policy lookup-dynamic` — new required `--filters` (object)
